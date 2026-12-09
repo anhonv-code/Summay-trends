@@ -1,0 +1,29 @@
+# โปรเจกต์ที่ 1 ใน hPanel → Docker Manager: "debate-tracker" (ตัวทำงาน)
+# ใส่ GEMINI_API_KEY ในช่อง Environment ของโปรเจกต์นี้ แก้แล้วระบบ redeploy เฉพาะตัวนี้ ลิงก์เว็บไม่เปลี่ยน
+# worker ดึงโค้ดล่าสุดจาก GitHub ทุกครั้งที่ start และเขียนผลลงใน volume debate-tracker_data
+services:
+  worker:
+    image: python:3.12-slim
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Bangkok
+      PYTHONUNBUFFERED: "1"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      DAILY_WINDOW_LIMIT: ${DAILY_WINDOW_LIMIT:-24}
+      TRACK_SINCE: ${TRACK_SINCE:-}
+      VIDEO_IDS: ${VIDEO_IDS:-}
+      REPO: ${REPO:-https://github.com/anhonv-code/Summay-trends.git}
+    command:
+      - bash
+      - -c
+      - >-
+        apt-get update -qq &&
+        apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null &&
+        pip install -q --no-cache-dir --root-user-action=ignore yt-dlp deno requests tzdata &&
+        rm -rf /app && git clone --depth 1 "$$REPO" /app &&
+        cd /app/app && exec python -u worker.py
+    volumes:
+      - data:/data
+volumes:
+  data: {}
