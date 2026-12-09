@@ -17,6 +17,11 @@ Gemini API (Google เปิดวิดีโอ YouTube เองผ่าน�
 /data/site/  ──► Caddy (web server) ──► Cloudflare Tunnel ──► ลิงก์ https สำหรับเปิดดู
 ```
 
+บน VPS แบ่งเป็น 2 โปรเจกต์ใน Docker Manager: `debate-tracker` (worker, ไฟล์ `deploy/worker.yml`) และ `debate-web` (หน้าเว็บ + tunnel, ไฟล์ `deploy/web.yml`) ทั้งสองใช้ข้อมูลชุดเดียวกันผ่าน volume `debate-tracker_data`
+
+```
+```
+
 `worker.py` คือลูปที่วนทำข้อ 1→2→3 ไปเรื่อย ๆ บน VPS
 
 ## ไฟล์สำคัญ
@@ -30,7 +35,7 @@ Gemini API (Google เปิดวิดีโอ YouTube เองผ่าน�
 | `app/aggregate.py` | คำนวณเวลาพูด, การประท้วง, รัฐมนตรีที่ถูกพาดพิง, คำที่พูดบ่อย |
 | `site/` | หน้าเว็บ (HTML/CSS/JS ล้วน ไม่มี framework) |
 
-## ค่าที่ตั้งได้ (Environment variables ใน hPanel → Docker Manager → debate-tracker)
+## ค่าที่ตั้งได้ (Environment variables ใน hPanel → Docker Manager → โปรเจกต์ debate-tracker)
 
 | ชื่อ | ความหมาย | ค่าเริ่มต้น |
 |---|---|---|

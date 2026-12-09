@@ -109,17 +109,17 @@ def main():
     log("worker started; daily limit", limit, "pieces")
     while True:
         try:
+            videos = discover(prof)  # runs even without a key, so the live player shows up
+            set_status(live_video=next((v["id"] for v in videos if v.get("is_live")), None),
+                       videos=[v["id"] for v in videos])
             if not api_key():
                 set_status(state="need_key", message="ระบบพร้อมแล้ว รอใส่ GEMINI_API_KEY ใน hPanel")
-                time.sleep(60)
+                time.sleep(180)
                 continue
             if done_today() >= limit:
                 set_status(state="limit", message="วันนี้สรุปครบ %d ช่วงตามที่ตั้งไว้แล้ว (DAILY_WINDOW_LIMIT)" % limit)
                 time.sleep(600)
                 continue
-            videos = discover(prof)
-            set_status(live_video=next((v["id"] for v in videos if v.get("is_live")), None),
-                       videos=[v["id"] for v in videos])
             if not videos:
                 set_status(state="idle", message="ยังไม่พบไลฟ์ที่ตรงเงื่อนไข จะตรวจใหม่ทุก 5 นาที")
                 time.sleep(300)
