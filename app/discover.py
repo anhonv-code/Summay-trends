@@ -1,7 +1,7 @@
 """Step 1 — find which YouTube videos to follow, and how long each one is so far.
 
-Nothing is downloaded here. We only read the channel's list of live streams
-(the same list a visitor sees) and, when needed, the video page for its start time.
+Nothing is downloaded here. We read the channel's list of live streams and the
+channel's official RSS feed (or, if YOUTUBE_API_KEY is set, the official YouTube Data API).
 """
 import json, os, re, subprocess, datetime as dt
 import requests
@@ -34,25 +34,45 @@ def list_streams(channel_id, limit=12):
     return out
 
 
-def page_times(vid):
-    """Read start/end time from the public watch page (no media is fetched)."""
+def rss_times(channel_id):
+    """Official public RSS feed of the channel: video id -> 'published' time.
+    For a live stream this is about when it started; for a finished one, about when it ended."""
     try:
-        html = requests.get("https://www.youtube.com/watch?v=" + vid, headers=UA, timeout=30).text
+        xml = requests.get("https://www.youtube.com/feeds/videos.xml?channel_id=" + channel_id,
+                           headers=UA, timeout=30).text
     except Exception as e:
-        log("page_times error", vid, e)
+        log("rss error", e)
         return {}
-    res = {}
-    for key in ("startTimestamp", "endTimestamp"):
-        m = re.search(r'"%s":"([^"]+)"' % key, html)
-        if m:
-            try:
-                res[key] = int(dt.datetime.fromisoformat(m.group(1).replace("Z", "+00:00")).timestamp())
-            except Exception:
-                pass
-    m = re.search(r'"lengthSeconds":"(\d+)"', html)
-    if m:
-        res["lengthSeconds"] = int(m.group(1))
-    return res
+    out = {}
+    for vid, pub in re.findall(r"<yt:videoId>([^<]+)</yt:videoId>.*?<published>([^<]+)</published>", xml, re.S):
+        try:
+            out[vid] = int(dt.datetime.fromisoformat(pub.replace("Z", "+00:00")).timestamp())
+        except Exception:
+            pass
+    return out
+
+
+def data_api_times(ids):
+    """Exact start/end times from the official YouTube Data API (only if YOUTUBE_API_KEY is set)."""
+    key = os.environ.get("YOUTUBE_API_KEY", "").strip()
+    if not key or not ids:
+        return {}
+    try:
+        r = requests.get("https://www.googleapis.com/youtube/v3/videos", timeout=30,
+                         params={"part": "liveStreamingDetails", "id": ",".join(ids[:50]), "key": key})
+        r.raise_for_status()
+    except Exception as e:
+        log("youtube data api error", e)
+        return {}
+    out = {}
+    for item in r.json().get("items", []):
+        d = item.get("liveStreamingDetails") or {}
+        t = {}
+        for src, dst in (("actualStartTime", "start"), ("actualEndTime", "end")):
+            if d.get(src):
+                t[dst] = int(dt.datetime.fromisoformat(d[src].replace("Z", "+00:00")).timestamp())
+        out[item["id"]] = t
+    return out
 
 
 def discover(prof):
@@ -62,39 +82,53 @@ def discover(prof):
     only = [v.strip() for v in os.environ.get("VIDEO_IDS", "").split(",") if v.strip()]
     known = read_json(VIDEOS, {}) or {}
     picked = []
+    streams = []
     for s in list_streams(prof["channel_id"]):
         if only and s["id"] not in only:
             continue
         if not only and keywords and not any(k in s["title"] for k in keywords):
             continue
-        if s["live_status"] not in ("is_live", "was_live", "post_live"):
-            continue
+        if s["live_status"] in ("is_live", "was_live", "post_live"):
+            streams.append(s)
+    rss = rss_times(prof["channel_id"]) if streams else {}
+    exact = data_api_times([s["id"] for s in streams])
+    for s in streams:
         v = known.get(s["id"], {})
-        v.update({"title": s["title"], "is_live": s["live_status"] == "is_live"})
-        if s.get("start_ts"):
-            v["start_ts"] = s["start_ts"]
+        live = s["live_status"] == "is_live"
+        v.update({"title": s["title"], "is_live": live})
         if s.get("duration"):
             v["duration"] = s["duration"]
-        need_page = not v.get("start_ts") or (not v["is_live"] and not v.get("duration"))
-        if need_page:
-            t = page_times(s["id"])
-            v["start_ts"] = v.get("start_ts") or t.get("startTimestamp")
-            if not v["is_live"]:
-                if t.get("endTimestamp") and v.get("start_ts"):
-                    v["duration"] = t["endTimestamp"] - v["start_ts"]
-                elif t.get("lengthSeconds"):
-                    v["duration"] = t["lengthSeconds"]
+        e = exact.get(s["id"], {})
+        if e.get("start"):
+            v["start_ts"], v["time_exact"] = e["start"], True
+            if e.get("end"):
+                v["duration"] = e["end"] - e["start"]
+        elif s.get("start_ts"):
+            v["start_ts"], v["time_exact"] = s["start_ts"], True
+        elif not v.get("time_exact") and s["id"] in rss:
+            pub = rss[s["id"]]
+            if live:
+                v["start_ts"] = pub
+            elif v.get("duration"):
+                # finished streams: keep the start we saw while live, otherwise published minus length
+                v["start_ts"] = v.get("start_ts") if v.get("seen_live") else pub - v["duration"]
+            v["time_exact"] = False
+        if live:
+            v["seen_live"] = True
         if not v.get("start_ts"):
             log("skip (no start time yet):", s["id"])
             continue
         v["day"] = ts_to_local(v["start_ts"]).strftime("%Y-%m-%d")
         known[s["id"]] = v
-        if not only and not v["is_live"] and v["day"] < since:  # a live stream is always followed, even past midnight
+        if not only and not live and v["day"] < since:  # a live stream is always followed, even past midnight
             continue
-        if v["is_live"]:
-            v["available"] = max(0, now_ts() - v["start_ts"] - 120)  # leave 2 min for YouTube to catch up
+        if live:
+            margin = 120 if v.get("time_exact") else 600  # stay behind the live edge, more so when time is estimated
+            v["available"] = max(0, now_ts() - v["start_ts"] - margin)
         else:
             v["available"] = v.get("duration") or 0
+        if v["available"] <= 0:
+            continue
         picked.append(dict(v, id=s["id"]))
     write_json(VIDEOS, known)
     picked.sort(key=lambda x: x["start_ts"])

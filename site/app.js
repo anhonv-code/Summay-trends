@@ -217,6 +217,7 @@ async function refresh() {
   const [profile, status, videos, cards, stats] = await Promise.all(
     ["profile.json", "status.json", "videos.json", "cards.json", "stats.json"].map((n) => getJSON(n).catch(() => null)));
   S.profile = profile || S.profile; S.status = status || {}; S.videos = videos || {};
+  $("timeNote").hidden = !S.status.time_approx;
   S.cards = (cards && cards.cards) || []; S.protests = (cards && cards.protests) || []; S.stats = stats || {};
   renderHeader(); renderTiles(); renderTimelines(); renderStats(); renderPhrases(); renderFilters(); renderCards();
   if (!player && window.YT && YT.Player && defaultVideo()) makePlayer(defaultVideo(), 0);

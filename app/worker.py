@@ -111,7 +111,8 @@ def main():
         try:
             videos = discover(prof)  # runs even without a key, so the live player shows up
             set_status(live_video=next((v["id"] for v in videos if v.get("is_live")), None),
-                       videos=[v["id"] for v in videos])
+                       videos=[v["id"] for v in videos],
+                       time_approx=any(not v.get("time_exact") for v in videos))
             if not api_key():
                 set_status(state="need_key", message="ระบบพร้อมแล้ว รอใส่ GEMINI_API_KEY ใน hPanel")
                 time.sleep(180)
