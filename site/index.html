@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>ติดตามอภิปรายไม่ไว้วางใจ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">กำลังโหลด…</span></div>
+    <h1 id="title">ติดตามอภิปรายไม่ไว้วางใจ</h1>
+    <p class="sub" id="subtitle"></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <aside class="notice">
+    <strong>สรุปโดย AI · ยังไม่ผ่านการตรวจโดยคน</strong>
+    ข้อมูลในหน้านี้สร้างอัตโนมัติจากการถ่ายทอดสด ชื่อ พรรค และเนื้อหาอาจคลาดเคลื่อน
+    สรุปเป็นการรายงานว่า "ผู้พูดกล่าวว่าอะไร" ไม่ได้ยืนยันว่าข้อกล่าวหาเป็นจริง
+    โปรดกด "ดูช่วงนี้ในวิดีโอ" เพื่อตรวจกับต้นฉบับทุกครั้ง
+  </aside>
+
+  <section class="panel" id="playerPanel">
+    <div class="panel-head">
+      <h2>ถ่ายทอดสด <span class="muted" id="channelName"></span></h2>
+      <a id="ytLink" class="link" href="#" target="_blank" rel="noopener">เปิดใน YouTube ↗</a>
+    </div>
+    <div class="player-box"><div id="player"></div><div id="playerEmpty" class="player-empty">ยังไม่มีวิดีโอ</div></div>
+  </section>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>เส้นเวลา</h2>
+      <div class="zoom">
+        <button id="zoomOut" aria-label="ซูมออก">−</button>
+        <button id="zoomIn" aria-label="ซูมเข้า">+</button>
+      </div>
+    </div>
+    <p class="hint">แตะแท่งสีเพื่อดูว่าใครพูดเรื่องอะไร · ระบบสรุปทีละช่วง 20 นาที ข้อมูลจึงตามหลังไลฟ์ประมาณ 20–30 นาที · สีพรรคไม่ใช่สีทางการ</p>
+    <div id="timelines"></div>
+    <div id="detail" class="detail" hidden></div>
+  </section>
+
+  <section class="panel">
+    <h2>สถิติ</h2>
+    <div class="grid2">
+      <div><h3>เวลาพูดแยกตามฝ่าย</h3><div id="bySide"></div></div>
+      <div><h3>เวลาพูดแยกตามพรรค</h3><div id="byParty"></div></div>
+      <div><h3>ผู้พูดนานที่สุด</h3><div id="topSpeakers"></div></div>
+      <div><h3>รัฐมนตรีที่ถูกพาดพิง</h3><div id="ministers"></div></div>
+      <div><h3>ผู้ประท้วงบ่อย</h3><div id="protestBy"></div></div>
+      <div><h3>ผู้ถูกประท้วง</h3><div id="protestAgainst"></div></div>
+    </div>
+    <p class="hint">เวลาพูดคำนวณจากเวลาเริ่มและจบของแต่ละการ์ด จึงเป็นค่าประมาณ</p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>คำและวลีที่พูดบ่อย</h2></div>
+    <div class="tabs" id="phraseTabs"></div>
+    <div class="chips" id="phrases"></div>
+    <p class="hint">AI นับจากแต่ละช่วงแล้วรวมกัน เป็นตัวเลขโดยประมาณ</p>
+  </section>
+
+  <section class="panel">
+    <h2>การ์ดสรุปทั้งหมด</h2>
+    <div class="filters">
+      <input id="q" type="search" placeholder="ค้นหา ชื่อ เรื่อง หรือคำ">
+      <select id="fDay"><option value="">ทุกวัน</option></select>
+      <select id="fSide"><option value="">ทุกฝ่าย</option></select>
+      <select id="fSpeaker"><option value="">ผู้พูดทุกคน</option></select>
+      <select id="fMinister"><option value="">รัฐมนตรีทุกคน</option></select>
+      <button id="clear" class="ghost">ล้างตัวกรอง</button>
+    </div>
+    <p class="hint" id="count"></p>
+    <div id="cards"></div>
+    <button id="more" class="ghost wide" hidden>แสดงเพิ่ม</button>
+  </section>
+
+  <section class="panel status">
+    <h2>เบื้องหลังระบบตอนนี้</h2>
+    <div id="statusBox"></div>
+  </section>
+
+  <footer class="foot">
+    <h3>ระบบนี้ทำงานอย่างไร</h3>
+    <p>เซิร์ฟเวอร์ตรวจรายการถ่ายทอดสดของช่องทุกไม่กี่นาที แล้วส่งวิดีโอช่วงละ 20 นาทีให้ Gemini API ดู (Google เป็นผู้เปิดวิดีโอเอง เซิร์ฟเวอร์ไม่ได้ดาวน์โหลดหรือเก็บวิดีโอ)
+    AI อ่านป้ายชื่อบนจอ ฟังเสียง แล้วสรุปเป็นการ์ด จากนั้นระบบรวมเป็นสถิติ วิดีโอที่เห็นในหน้านี้เป็นตัวเล่นของ YouTube และเป็นลิขสิทธิ์ของเจ้าของช่อง</p>
+    <p class="muted">เว็บนี้ไม่ได้เป็นของ หรือได้รับการรับรองจาก สภาผู้แทนราษฎร ช่อง TP Channel หรือพรรคการเมืองใด · หากพบข้อมูลผิด โปรดยึดวิดีโอต้นฉบับเป็นหลัก</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
