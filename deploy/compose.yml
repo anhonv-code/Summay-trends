@@ -12,7 +12,7 @@ services:
       DAILY_WINDOW_LIMIT: ${DAILY_WINDOW_LIMIT:-24}
       TRACK_SINCE: ${TRACK_SINCE:-}
       VIDEO_IDS: ${VIDEO_IDS:-}
-      REPO: ${REPO:-https://github.com/anhonv-code/debate-tracker.git}
+      REPO: ${REPO:-https://github.com/anhonv-code/Summay-trends.git}
     command:
       - bash
       - -c
