@@ -86,8 +86,8 @@ def summarize_window(video_id, start, end, prof, previous=""):
     t0 = time.time()
     r = requests.post(url, headers={"x-goog-api-key": api_key(), "Content-Type": "application/json"},
                       data=json.dumps(body), timeout=900)
-    if r.status_code == 429:
-        raise QuotaError(r.text[:400])
+    if r.status_code in (402, 429):  # 402 = prepaid credits used up, 429 = rate or daily limit
+        raise QuotaError("%s %s" % (r.status_code, r.text[:400]))
     if r.status_code != 200:
         raise RuntimeError("Gemini %s: %s" % (r.status_code, r.text[:600]))
     j = r.json()

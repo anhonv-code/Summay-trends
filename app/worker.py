@@ -136,7 +136,9 @@ def main():
             time.sleep(5)
         except QuotaError as e:
             log("quota:", str(e)[:200])
-            set_status(state="quota", message="โควตา Gemini เต็มชั่วคราว จะลองใหม่ใน 15 นาที", last_error=str(e)[:300])
+            msg = ("เครดิต Gemini ของโปรเจกต์หมด ต้องเติมเครดิตใน AI Studio แล้วระบบจะทำต่อเอง" if str(e).startswith("402")
+                   else "โควตา Gemini เต็มชั่วคราว จะลองใหม่ใน 15 นาที")
+            set_status(state="quota", message=msg, last_error=str(e)[:300], last_error_at=now_ts())
             time.sleep(900)
         except Exception:
             log(traceback.format_exc()[-1500:])
