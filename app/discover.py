@@ -79,7 +79,7 @@ def discover(prof):
     """Return the videos to process, newest last, each with start_ts and seconds available."""
     keywords = prof.get("live_title_keywords") or []
     since = os.environ.get("TRACK_SINCE") or dt.datetime.now(TZ).strftime("%Y-%m-%d")
-    only = [v.strip() for v in os.environ.get("VIDEO_IDS", "").split(",") if v.strip()]
+    only = [v.strip() for v in os.environ.get("VIDEO_IDS", "").split(",") if v.strip()] or list(prof.get("video_ids") or [])
     known = read_json(VIDEOS, {}) or {}
     picked = []
     streams = []

@@ -28,7 +28,9 @@ Gemini API (Google เปิดวิดีโอ YouTube เองผ่าน�
 
 | ไฟล์ | หน้าที่ |
 |---|---|
-| `config/profile.json` | ชื่องาน, ช่อง YouTube, คำค้นในชื่อไลฟ์, บริบทให้ AI, รายชื่อช่วยสะกด (`people_hint`) |
+| `config/profile.json` | โปรไฟล์ที่ใช้งานอยู่ (ตอนนี้คือ SET Thailand): ช่อง YouTube, คำค้นในชื่อไลฟ์, บริบทให้ AI, คำบนหน้าเว็บ (`labels`), แถวบนเส้นเวลา (`lanes`), `video_ids` สำหรับทดสอบกับคลิปที่ระบุ |
+| `config/profile.debate.json` | โปรไฟล์อภิปรายสภา (TP Channel) เก็บไว้สลับกลับได้ โดยคัดลอกทับ `profile.json` |
+| `config/prompts/*.txt` | คำสั่งที่ส่งให้ Gemini แยกตามโปรไฟล์ (`debate`, `earnings`) |
 | `app/worker.py` | ลูปหลัก, เลือกช่วงถัดไป, จำกัดจำนวนช่วงต่อวัน |
 | `app/discover.py` | หาไลฟ์และเวลาเริ่มของวิดีโอ |
 | `app/summarize.py` | คำสั่ง (prompt) และการเรียก Gemini |

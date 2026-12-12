@@ -19,7 +19,8 @@ def install_site():
             shutil.copy(p, os.path.join(SITE_DIR, name))
     cfg = profile()
     write_json(os.path.join(SITE_DIR, "data", "profile.json"),
-               {k: cfg.get(k) for k in ("title", "subtitle", "channel_name", "sides", "segment_minutes")})
+               {k: cfg.get(k) for k in ("title", "subtitle", "channel_name", "sides", "segment_minutes",
+                                  "notice", "footer_note", "lanes", "labels")})
 
 
 def seg_path(vid, idx):

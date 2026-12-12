@@ -2,7 +2,7 @@
 cards.json (timeline + list) and stats.json (speaking time, protests, ministers, phrases)."""
 import glob, os, re
 from collections import defaultdict
-from util import SEG_DIR, SITE_DATA, read_json, write_json, now_ts
+from util import SEG_DIR, SITE_DATA, read_json, write_json, now_ts, profile
 
 
 def to_sec(s, cap):
@@ -89,14 +89,15 @@ def build():
         dedup.append(p)
     protests = dedup
 
+    speech_kinds = set(profile().get("speech_kinds") or ["speech"])
     by_side, by_party = defaultdict(int), defaultdict(int)
     spk = {}
     mins = defaultdict(lambda: {"count": 0, "seconds": 0})
     for c in cards:
         dur = max(0, c["off_end"] - c["off"])
-        if c["kind"] == "speech":
+        if c["kind"] in speech_kinds:
             by_side[c["side"]] += dur
-            by_party[c["party"] or "ไม่ระบุพรรค"] += dur
+            by_party[c["party"] or "ไม่ระบุ"] += dur
             if c["speaker"]:
                 s = spk.setdefault(c["speaker"], {"name": c["speaker"], "party": c["party"], "side": c["side"],
                                                   "seconds": 0, "cards": 0})
@@ -116,7 +117,8 @@ def build():
     stats = {
         "generated_at": now_ts(),
         "coverage": {"windows": windows_ok, "windows_failed": windows_err, "seconds": covered,
-                     "speakers": len(spk), "ministers": len(mins), "protests": len(protests)},
+                     "speakers": len(spk), "ministers": len(mins), "protests": len(protests),
+                     "parties": len({c["party"] for c in cards if c["party"]})},
         "by_side": dict(by_side),
         "by_party": sorted(({"name": k, "seconds": v} for k, v in by_party.items()), key=lambda x: -x["seconds"]),
         "top_speakers": sorted(spk.values(), key=lambda x: -x["seconds"])[:25],

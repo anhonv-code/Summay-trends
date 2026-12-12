@@ -22,9 +22,7 @@
 <main class="wrap">
   <aside class="notice">
     <strong>สรุปโดย AI · ยังไม่ผ่านการตรวจโดยคน</strong>
-    ข้อมูลในหน้านี้สร้างอัตโนมัติจากการถ่ายทอดสด ชื่อ พรรค และเนื้อหาอาจคลาดเคลื่อน
-    สรุปเป็นการรายงานว่า "ผู้พูดกล่าวว่าอะไร" ไม่ได้ยืนยันว่าข้อกล่าวหาเป็นจริง
-    โปรดกด "ดูช่วงนี้ในวิดีโอ" เพื่อตรวจกับต้นฉบับทุกครั้ง
+    <span id="noticeText">ข้อมูลในหน้านี้สร้างอัตโนมัติจากการถ่ายทอดสด ชื่อและเนื้อหาอาจคลาดเคลื่อน โปรดกด "ดูช่วงนี้ในวิดีโอ" เพื่อตรวจกับต้นฉบับทุกครั้ง</span>
   </aside>
 
   <section class="panel" id="playerPanel">
@@ -45,7 +43,7 @@
         <button id="zoomIn" aria-label="ซูมเข้า">+</button>
       </div>
     </div>
-    <p class="hint">แตะแท่งสีเพื่อดูว่าใครพูดเรื่องอะไร · ระบบสรุปทีละช่วง 20 นาที ข้อมูลจึงตามหลังไลฟ์ประมาณ 20–30 นาที · สีพรรคไม่ใช่สีทางการ</p>
+    <p class="hint">แตะแท่งสีเพื่อดูว่าใครพูดเรื่องอะไร · ระบบสรุปทีละช่วง 20 นาที ข้อมูลจึงตามหลังไลฟ์ประมาณ 20–30 นาที · <span id="colorNote"></span></p>
     <p class="hint" id="timeNote" hidden>เวลานาฬิกาบนเส้นเวลาเป็นค่าประมาณ (คลาดได้ราว 10 นาที) แต่ปุ่ม "ดูช่วงนี้ในวิดีโอ" พาไปจุดที่ถูกต้อง</p>
     <div id="timelines"></div>
     <div id="detail" class="detail" hidden></div>
@@ -54,12 +52,12 @@
   <section class="panel">
     <h2>สถิติ</h2>
     <div class="grid2">
-      <div><h3>เวลาพูดแยกตามฝ่าย</h3><div id="bySide"></div></div>
-      <div><h3>เวลาพูดแยกตามพรรค</h3><div id="byParty"></div></div>
-      <div><h3>ผู้พูดนานที่สุด</h3><div id="topSpeakers"></div></div>
-      <div><h3>รัฐมนตรีที่ถูกพาดพิง</h3><div id="ministers"></div></div>
-      <div><h3>ผู้ประท้วงบ่อย</h3><div id="protestBy"></div></div>
-      <div><h3>ผู้ถูกประท้วง</h3><div id="protestAgainst"></div></div>
+      <div><h3 id="hSide">เวลาพูดแยกตามฝ่าย</h3><div id="bySide"></div></div>
+      <div><h3 id="hParty">เวลาพูดแยกตามกลุ่ม</h3><div id="byParty"></div></div>
+      <div><h3 id="hSpeakers">ผู้พูดนานที่สุด</h3><div id="topSpeakers"></div></div>
+      <div id="boxItems"><h3 id="hItems"></h3><div id="ministers"></div></div>
+      <div id="boxEventBy"><h3 id="hEventBy"></h3><div id="protestBy"></div></div>
+      <div id="boxEventAgainst"><h3 id="hEventAgainst"></h3><div id="protestAgainst"></div></div>
     </div>
     <p class="hint">เวลาพูดคำนวณจากเวลาเริ่มและจบของแต่ละการ์ด จึงเป็นค่าประมาณ</p>
   </section>
@@ -78,7 +76,8 @@
       <select id="fDay"><option value="">ทุกวัน</option></select>
       <select id="fSide"><option value="">ทุกฝ่าย</option></select>
       <select id="fSpeaker"><option value="">ผู้พูดทุกคน</option></select>
-      <select id="fMinister"><option value="">รัฐมนตรีทุกคน</option></select>
+      <select id="fParty"><option value="">ทุกกลุ่ม</option></select>
+      <select id="fMinister"><option value="">ทั้งหมด</option></select>
       <button id="clear" class="ghost">ล้างตัวกรอง</button>
     </div>
     <p class="hint" id="count"></p>
@@ -95,7 +94,7 @@
     <h3>ระบบนี้ทำงานอย่างไร</h3>
     <p>เซิร์ฟเวอร์ตรวจรายการถ่ายทอดสดของช่องทุกไม่กี่นาที แล้วส่งวิดีโอช่วงละ 20 นาทีให้ Gemini API ดู (Google เป็นผู้เปิดวิดีโอเอง เซิร์ฟเวอร์ไม่ได้ดาวน์โหลดหรือเก็บวิดีโอ)
     AI อ่านป้ายชื่อบนจอ ฟังเสียง แล้วสรุปเป็นการ์ด จากนั้นระบบรวมเป็นสถิติ วิดีโอที่เห็นในหน้านี้เป็นตัวเล่นของ YouTube และเป็นลิขสิทธิ์ของเจ้าของช่อง</p>
-    <p class="muted">เว็บนี้ไม่ได้เป็นของ หรือได้รับการรับรองจาก สภาผู้แทนราษฎร ช่อง TP Channel หรือพรรคการเมืองใด · หากพบข้อมูลผิด โปรดยึดวิดีโอต้นฉบับเป็นหลัก</p>
+    <p class="muted" id="footerNote"></p>
   </footer>
 </main>
 <script src="app.js"></script>

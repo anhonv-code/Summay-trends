@@ -1,7 +1,13 @@
 // หน้าเว็บอ่านไฟล์ JSON ที่ worker เขียนไว้ในโฟลเดอร์ data/ แล้ววาดทุกส่วนใหม่ทุก 60 วินาที
 "use strict";
 
-const SIDE_COLOR = {opposition: "#ff8a5c", government: "#58c4a4", cabinet: "#9b8cff", chair: "#c9ced9", other: "#5d6680"};
+const SIDE_COLOR = {opposition: "#ff8a5c", government: "#58c4a4", cabinet: "#9b8cff", chair: "#c9ced9", other: "#5d6680",
+  management: "#7cc4ff", analyst: "#f3b448", host: "#c9ced9"};
+// ข้อความที่ต่างกันในแต่ละโปรไฟล์ (สภา / ตลาดหลักทรัพย์) มาจาก data/profile.json ถ้าไม่มีจะใช้ค่าตั้งต้นนี้
+const DEFAULT_LABELS = {party: "กลุ่ม", parties_all: "ทุกกลุ่ม", items: "ประเด็น", items_filter: "", events: "เหตุการณ์", event_by: "โดย",
+  event_against: "ถึง", event_kind: "ช่วงเหตุการณ์", tile_groups: "กลุ่มที่พบ", tile_groups_source: "parties", stat_side: "เวลาพูดแยกตามฝ่าย",
+  stat_party: "เวลาพูดแยกตามกลุ่ม", stat_speakers: "ผู้พูดนานที่สุด", stat_items: "", stat_event_by: "", stat_event_against: "", color_note: ""};
+function L(k) { const l = (S.profile && S.profile.labels) || {}; return k in l ? l[k] : DEFAULT_LABELS[k]; }
 const PALETTE = ["#ff8a5c", "#7cc4ff", "#58c4a4", "#f3b448", "#e37ad8", "#9b8cff", "#ff6b8b", "#9fd36a", "#4fd1d9", "#d9a46b", "#b0b8ff", "#ffd36b"];
 const TZ = "Asia/Bangkok";
 const S = {profile: {}, status: {}, videos: {}, cards: [], protests: [], stats: {}, pxPerMin: 4, shown: 60, phraseSide: null};
@@ -72,12 +78,15 @@ function renderHeader() {
     ["โมเดล AI", st.model || "-"],
     ["ข้อผิดพลาดล่าสุด", st.last_error ? `${st.last_error_at ? hm(st.last_error_at) + " · " : ""}${st.last_error}` : "ไม่มี"],
   ];
+  if (p.notice) $("noticeText").textContent = p.notice;
+  $("footerNote").textContent = p.footer_note || "";
+  $("colorNote").textContent = L("color_note") || "";
   $("statusBox").innerHTML = "<dl>" + rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("") + "</dl>";
 }
 
 function renderTiles() {
   const c = (S.stats.coverage || {});
-  const tiles = [[c.windows || 0, "ช่วงที่สรุปแล้ว"], [c.speakers || 0, "ผู้พูดที่ระบุชื่อได้"], [dur(c.seconds), "ช่วงเวลาที่ครอบคลุม"], [c.ministers || 0, "รัฐมนตรีที่ถูกพาดพิง"]];
+  const tiles = [[c.windows || 0, "ช่วงที่สรุปแล้ว"], [c.speakers || 0, "ผู้พูดที่ระบุชื่อได้"], [dur(c.seconds), "ช่วงเวลาที่ครอบคลุม"], [L("tile_groups_source") === "ministers" ? (c.ministers || 0) : (c.parties || 0), L("tile_groups")]];
   $("tiles").innerHTML = tiles.map(([v, l]) => `<div class="tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
 }
 
@@ -100,18 +109,18 @@ function renderTimelines() {
     const bar = (c) => {
       const w = Math.max(3, (c.t_end - c.t) / 60 * ppm);
       const cls = ["bar", c.kind === "break" || c.kind === "other" ? c.kind : "", c.confidence === "low" ? "lowconf" : ""].join(" ");
-      const label = c.kind === "protest" ? "ประท้วง" : (c.speaker || (c.kind === "break" ? "พัก" : "?"));
+      const label = c.kind === "protest" ? L("events") : (c.speaker || (c.kind === "break" ? "พัก" : "?"));
       return `<button class="${cls}" style="left:${x(c.t)}px;width:${w.toFixed(1)}px;background:${partyColor(c)}" data-card="${esc(c.id)}" title="${esc(hm(c.t) + "–" + hm(c.t_end) + " " + (c.speaker || "") + " · " + (c.topic || ""))}">${esc(label)}</button>`;
     };
-    const lane1 = cards.filter((c) => c.side !== "cabinet").map(bar).join("");
-    const lane2 = cards.filter((c) => c.side === "cabinet").map(bar).join("");
-    const ticks = protests.map((p, k) => `<button class="tick" style="left:${x(p.t)}px" data-protest="${esc(d)}|${k}" title="${esc(hm(p.t) + " ประท้วงโดย " + (p.by || "ไม่ทราบชื่อ"))}"></button>`).join("");
+    const laneDefs = S.profile.lanes || [{label: "ผู้พูด", sides: null}];
+    const inLane = (c, ld, i) => ld.sides ? ld.sides.includes(c.side) || (i === 0 && !laneDefs.some((x) => x.sides && x.sides.includes(c.side))) : true;
+    const lanes = laneDefs.map((ld, i) => `<div class="tl-lane"><span class="tl-label">${esc(ld.label)}</span>${cards.filter((c) => inLane(c, ld, i)).map(bar).join("")}</div>`).join("");
+    const ticks = protests.map((p, k) => `<button class="tick" style="left:${x(p.t)}px" data-protest="${esc(d)}|${k}" title="${esc(hm(p.t) + " " + L("event_by") + " " + (p.by || "ไม่ทราบชื่อ"))}"></button>`).join("");
     return `<div class="day"><h3>วันที่ ${i + 1} · ${esc(dayLabel(d))}</h3>
       <div class="tl-scroll"><div class="tl" style="width:${width}px">
         <div class="tl-axis">${axis}</div>
-        <div class="tl-lane"><span class="tl-label">ผู้อภิปราย / สส.</span>${lane1}</div>
-        <div class="tl-lane"><span class="tl-label">ครม. ชี้แจง</span>${lane2}</div>
-        <div class="tl-lane small"><span class="tl-label">ประท้วง</span>${ticks}</div>
+        ${lanes}
+        <div class="tl-lane small"><span class="tl-label">${esc(L("events"))}</span>${ticks}</div>
       </div></div></div>`;
   }).join("");
   S._protestsByDay = byDay;
@@ -126,8 +135,8 @@ $("timelines").addEventListener("click", (e) => {
   } else {
     const [d, k] = b.dataset.protest.split("|");
     const p = S._protestsByDay[d].protests[+k];
-    showDetail(`<div class="card-top"><span class="card-time">${hm(p.t)}</span><span class="card-speaker">ประท้วงโดย ${esc(p.by || "ไม่ทราบชื่อ")}</span>${p.party ? `<span class="badge">${esc(p.party)}</span>` : ""}</div>
-      <div class="card-sum">${p.against ? "ประท้วง " + esc(p.against) + " · " : ""}${esc(p.reason || "")}</div>
+    showDetail(`<div class="card-top"><span class="card-time">${hm(p.t)}</span><span class="card-speaker">${esc(L("event_by"))} ${esc(p.by || "ไม่ทราบชื่อ")}</span>${p.party ? `<span class="badge">${esc(p.party)}</span>` : ""}</div>
+      <div class="card-sum">${p.against ? esc(L("event_against")) + " " + esc(p.against) + " · " : ""}${esc(p.reason || "")}</div>
       <button class="watch" data-seek="${esc(p.video_id)}|${p.off}">▶ ดูช่วงนี้ในวิดีโอ</button>`);
   }
 });
@@ -143,6 +152,9 @@ function rows(list, valueFn, labelFn, colorFn) {
 }
 function renderStats() {
   const st = S.stats;
+  $("hSide").textContent = L("stat_side"); $("hParty").textContent = L("stat_party"); $("hSpeakers").textContent = L("stat_speakers");
+  [["boxItems", "hItems", "stat_items"], ["boxEventBy", "hEventBy", "stat_event_by"], ["boxEventAgainst", "hEventAgainst", "stat_event_against"]]
+    .forEach(([box, h, key]) => { $(box).hidden = !L(key); $(h).textContent = L(key) || ""; });
   const sides = Object.entries(st.by_side || {}).sort((a, b) => b[1] - a[1]);
   const total = sides.reduce((s, [, v]) => s + v, 0) || 1;
   $("bySide").innerHTML = sides.length ? `<div class="stack">${sides.map(([k, v]) => `<span style="width:${v / total * 100}%;background:${SIDE_COLOR[k] || SIDE_COLOR.other}"></span>`).join("")}</div>
@@ -166,7 +178,7 @@ $("phraseTabs").addEventListener("click", (e) => { const b = e.target.closest("[
 
 // ---------- การ์ดและตัวกรอง ----------
 function cardHTML(c) {
-  const kind = {protest: "ช่วงประท้วง", chair: "ประธานในที่ประชุม", break: "พัก / ไม่มีการอภิปราย"}[c.kind];
+  const kind = {protest: L("event_kind"), chair: "ประธานในที่ประชุม", host: "พิธีกร", break: "พัก / ไม่มีเนื้อหา"}[c.kind];
   return `<div class="card-top"><span class="card-time">${hm(c.t)}–${hm(c.t_end)}</span>
       <span class="card-speaker">${esc(c.speaker || kind || "ไม่ทราบชื่อผู้พูด")}</span>
       ${c.party ? `<span class="badge"><span class="sw" style="background:${partyColor(c)}"></span>${esc(c.party)}</span>` : ""}
@@ -175,7 +187,7 @@ function cardHTML(c) {
       ${c.confidence === "low" ? `<span class="badge">AI ไม่แน่ใจ</span>` : ""}</div>
     ${c.topic ? `<div class="card-topic">${esc(c.topic)}</div>` : ""}
     ${c.summary ? `<div class="card-sum">${esc(c.summary)}</div>` : ""}
-    ${c.ministers && c.ministers.length ? `<div class="card-min">พาดพิง: ${c.ministers.map(esc).join(", ")}</div>` : ""}
+    ${c.ministers && c.ministers.length ? `<div class="card-min">${esc(L("items"))}: ${c.ministers.map(esc).join(" · ")}</div>` : ""}
     <button class="watch" data-seek="${esc(c.video_id)}|${c.off}">▶ ดูช่วงนี้ในวิดีโอ</button>`;
 }
 function fillSelect(id, values, label) {
@@ -188,12 +200,14 @@ function renderFilters() {
   fillSelect("fDay", days.map((d, i) => [d, `วันที่ ${i + 1} · ${dayLabel(d)}`]), "ทุกวัน");
   fillSelect("fSide", [...new Set(S.cards.map((c) => c.side))].map((s) => [s, sideName(s)]), "ทุกฝ่าย");
   fillSelect("fSpeaker", [...new Set(S.cards.map((c) => c.speaker).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th")).map((s) => [s, s]), "ผู้พูดทุกคน");
-  fillSelect("fMinister", [...new Set(S.cards.flatMap((c) => c.ministers || []))].sort((a, b) => a.localeCompare(b, "th")).map((s) => [s, s]), "รัฐมนตรีทุกคน");
+  fillSelect("fParty", [...new Set(S.cards.map((c) => c.party).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th")).map((s) => [s, s]), L("parties_all"));
+  $("fMinister").hidden = !L("items_filter");
+  if (L("items_filter")) fillSelect("fMinister", [...new Set(S.cards.flatMap((c) => c.ministers || []))].sort((a, b) => a.localeCompare(b, "th")).map((s) => [s, s]), L("items_filter"));
 }
 function filtered() {
-  const q = $("q").value.trim().toLowerCase(), d = $("fDay").value, side = $("fSide").value, sp = $("fSpeaker").value, mi = $("fMinister").value;
+  const q = $("q").value.trim().toLowerCase(), d = $("fDay").value, side = $("fSide").value, sp = $("fSpeaker").value, mi = $("fMinister").value, pa = $("fParty").value;
   return S.cards.filter((c) => (!d || c.day === d) && (!side || c.side === side) && (!sp || c.speaker === sp) &&
-    (!mi || (c.ministers || []).includes(mi)) &&
+    (!mi || (c.ministers || []).includes(mi)) && (!pa || c.party === pa) &&
     (!q || [c.speaker, c.party, c.topic, c.summary, c.role, ...(c.ministers || [])].join(" ").toLowerCase().includes(q)));
 }
 function renderCards() {
@@ -202,8 +216,8 @@ function renderCards() {
   $("cards").innerHTML = list.slice(0, S.shown).map((c) => `<article class="card">${cardHTML(c)}</article>`).join("") || `<p class="hint">ไม่พบการ์ดที่ตรงกับตัวกรอง</p>`;
   $("more").hidden = list.length <= S.shown;
 }
-["q", "fDay", "fSide", "fSpeaker", "fMinister"].forEach((id) => $(id).addEventListener("input", () => { S.shown = 60; renderCards(); }));
-$("clear").onclick = () => { ["q", "fDay", "fSide", "fSpeaker", "fMinister"].forEach((id) => { $(id).value = ""; }); renderCards(); };
+["q", "fDay", "fSide", "fSpeaker", "fParty", "fMinister"].forEach((id) => $(id).addEventListener("input", () => { S.shown = 60; renderCards(); }));
+$("clear").onclick = () => { ["q", "fDay", "fSide", "fSpeaker", "fParty", "fMinister"].forEach((id) => { $(id).value = ""; }); renderCards(); };
 $("more").onclick = () => { S.shown += 60; renderCards(); };
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-seek]");
